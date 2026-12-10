@@ -28,6 +28,7 @@ If you are accessing the web version using a browser with aggressive built-in pr
 - [Dependencies](#dependencies)
 - [Contributing](#contributing)
 - [Security Notes](#security-notes)
+- [Privacy](#privacy)
 - [License](#license)
 
 ## About
@@ -275,6 +276,10 @@ This is a demo/portfolio application and is not production-hardened. Important c
 - **Rotating `APP_SHARED_SECRET`**: generate a new value (`openssl rand -hex 32`) and set it in three places: the Worker (`npx wrangler secret put APP_SHARED_SECRET`), the GitHub Actions secret, and your local `env`. Old builds stop working the moment the Worker secret changes.
 - **Firestore rules** validate quota and rank fields on the client-owned user document. Rank points may only move by one debate's worth per write (+50 / -20). Moving scoring and point awards server-side is the next step.
 - **Avatars**: Avatar seeds are stored as strings and rendered via `flutter_svg` for consistent avatar generation.
+
+## Privacy
+
+What the app stores, and what is sent to the AI provider, is described in [PRIVACY.md](PRIVACY.md).
 
 ## License
 
