@@ -23,6 +23,8 @@ class HistorySummaryStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Auto-saved, unscored debates carry only an estimate: leave them out of the numbers.
+    final records = this.records.where((r) => !r.isInProgress).toList();
     if (records.isEmpty) return const SizedBox.shrink();
     final avg =
         (records.map((r) => r.score).reduce((a, b) => a + b) / records.length)
@@ -33,9 +35,15 @@ class HistorySummaryStrip extends StatelessWidget {
     if (compact) {
       return Row(
         children: [
-          Expanded(child: _Stat(label: 'Debates', value: records.length)),
-          Expanded(child: _Stat(label: 'Avg score', value: avg, color: avgColor)),
-          Expanded(child: _Stat(label: 'Wins', value: wins)),
+          Expanded(
+            child: _Stat(label: 'Debates', value: records.length),
+          ),
+          Expanded(
+            child: _Stat(label: 'Avg score', value: avg, color: avgColor),
+          ),
+          Expanded(
+            child: _Stat(label: 'Wins', value: wins),
+          ),
         ],
       );
     }
@@ -62,11 +70,7 @@ class HistorySummaryStrip extends StatelessWidget {
             ),
           ),
           BentoTile(
-            child: _StatTile(
-              icon: AppIcons.ranked,
-              label: 'Wins',
-              value: wins,
-            ),
+            child: _StatTile(icon: AppIcons.ranked, label: 'Wins', value: wins),
           ),
         ],
       ],

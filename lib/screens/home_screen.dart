@@ -220,6 +220,7 @@ class _HomeBodyState extends State<_HomeBody> {
             builder: (context, recentSnap) {
               final recent = (recentSnap.data?.docs ?? const [])
                   .map(DebateRecord.fromFirestore)
+                  .where((r) => !r.isInProgress)
                   .toList(growable: false);
 
               if (compact) {

@@ -7,7 +7,7 @@ import '../ui/ui.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
 
-  static const String _version = '1.2.2';
+  static const String _version = '1.2.3';
 
   static const List<ThemeMode> _modes = [
     ThemeMode.system,

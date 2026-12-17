@@ -27,8 +27,9 @@ State is deliberately simple: `ThemeProvider` (via `provider`) is the only app-w
 
 1. The user picks a topic, a side and (for Casual) a difficulty and timer.
 2. `AiService` sends the last 10 messages to the Worker with the user's Firebase ID token. The Worker forwards the request to Groq and streams the answer back.
-3. When the debate ends (user taps End or the timer runs out), `UsageQuotaService.consume` spends one of the 40 daily uses inside a Firestore transaction. The transcript then goes to the AI again with a judge prompt. The score (10 to 100), strengths, weaknesses and summary come back as JSON.
-4. The result is saved to `debates/{uid}/history/{id}`. In Ranked mode the rank points change in a transaction.
+3. Each message and reply is auto-saved to `debates/{uid}/history/{id}` with `status: active`, so a closed tab does not lose the debate.
+4. When the debate ends (user taps End or the timer runs out), `UsageQuotaService.consume` spends one of the 40 daily uses inside a Firestore transaction. The transcript then goes to the AI again with a judge prompt. The score (10 to 100), strengths, weaknesses and summary come back as JSON.
+5. The same history document is updated to `status: completed` with the judge's result. In Ranked mode the rank points change in a transaction.
 
 If a model fails or times out (8 s), `AiService` tries the next: `openai/gpt-oss-120b`, `openai/gpt-oss-20b`, `groq/compound`. If the judge's answer cannot be parsed the score falls back to 65, so a finished debate is never lost.
 

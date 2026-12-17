@@ -14,11 +14,15 @@ class DebateRecord {
   final String rankAtTime;
   final int durationMinutes;
   final DateTime date;
-  
+
   final List<ChatMessage> messages;
   final List<String> strengths;
   final List<String> weaknesses;
   final String summary;
+
+  /// 'active' while the debate is auto-saved mid-way, 'completed' once scored.
+  /// Documents saved before auto-save existed have no status and count as completed.
+  final String status;
 
   const DebateRecord({
     required this.id,
@@ -36,11 +40,15 @@ class DebateRecord {
     this.strengths = const [],
     this.weaknesses = const [],
     this.summary = '',
+    this.status = 'completed',
   });
+
+  /// An auto-saved debate that was never scored; its score is only an estimate.
+  bool get isInProgress => status == 'active';
 
   factory DebateRecord.fromFirestore(DocumentSnapshot doc) {
     final data = doc.data() as Map<String, dynamic>? ?? {};
-    
+
     DateTime parsedDate = DateTime.now();
     if (data['date'] is Timestamp) {
       parsedDate = (data['date'] as Timestamp).toDate();
@@ -52,7 +60,10 @@ class DebateRecord {
     DebateMode mode = DebateMode.casual;
     if (data['mode'] != null) {
       final modeStr = data['mode'].toString();
-      mode = DebateMode.values.firstWhere((e) => e.name == modeStr, orElse: () => isRanked ? DebateMode.ranked : DebateMode.casual);
+      mode = DebateMode.values.firstWhere(
+        (e) => e.name == modeStr,
+        orElse: () => isRanked ? DebateMode.ranked : DebateMode.casual,
+      );
     } else {
       mode = isRanked ? DebateMode.ranked : DebateMode.casual;
     }
@@ -63,7 +74,9 @@ class DebateRecord {
       return ChatMessage(
         text: md['text'] as String? ?? '',
         isUser: md['isUser'] as bool? ?? true,
-        timestamp: md['timestamp'] != null ? DateTime.tryParse(md['timestamp'].toString()) ?? parsedDate : parsedDate,
+        timestamp: md['timestamp'] != null
+            ? DateTime.tryParse(md['timestamp'].toString()) ?? parsedDate
+            : parsedDate,
         coachTip: md['coachTip'] as String?,
       );
     }).toList();
@@ -78,12 +91,16 @@ class DebateRecord {
       difficulty: data['difficulty'] as String? ?? 'Medium',
       pointsEarned: (data['pointsEarned'] as num?)?.toInt() ?? 0,
       rankAtTime: data['rankAtTime'] as String? ?? 'Newcomer',
-      durationMinutes: (data['durationMinutes'] as num?)?.toInt() ?? (data['timerMinutes'] as num?)?.toInt() ?? 0,
+      durationMinutes:
+          (data['durationMinutes'] as num?)?.toInt() ??
+          (data['timerMinutes'] as num?)?.toInt() ??
+          0,
       date: parsedDate,
       messages: parsedMessages,
       strengths: List<String>.from(data['strengths'] ?? []),
       weaknesses: List<String>.from(data['weaknesses'] ?? []),
       summary: data['summary'] as String? ?? '',
+      status: data['status'] as String? ?? 'completed',
     );
   }
 }

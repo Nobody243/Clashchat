@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/debate_mode.dart';
@@ -46,10 +46,10 @@ class HistoryDebateCard extends StatelessWidget {
 
   /// Display name of a mode, shared with the history tabs.
   static String modeLabel(DebateMode mode) => switch (mode) {
-        DebateMode.ranked => 'Ranked',
-        DebateMode.casual => 'Casual',
-        DebateMode.learning => 'Learning',
-      };
+    DebateMode.ranked => 'Ranked',
+    DebateMode.casual => 'Casual',
+    DebateMode.learning => 'Learning',
+  };
 
   String _formatDate() {
     final now = DateTime.now();
@@ -96,13 +96,25 @@ class HistoryDebateCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                ScoreRing(
-                  value: record.score.toDouble(),
-                  size: 44,
-                  stroke: 4,
-                  color: scoreColor(context, record.score),
-                  animate: false,
-                ),
+                if (record.isInProgress)
+                  SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Center(
+                      child: Text(
+                        '…',
+                        style: context.mono(size: 18, color: c.textHint),
+                      ),
+                    ),
+                  )
+                else
+                  ScoreRing(
+                    value: record.score.toDouble(),
+                    size: 44,
+                    stroke: 4,
+                    color: scoreColor(context, record.score),
+                    animate: false,
+                  ),
                 AppSpacing.hMd,
                 Expanded(
                   child: Column(
@@ -130,6 +142,13 @@ class HistoryDebateCard extends StatelessWidget {
                           ),
                           AppPill.stance(record.stance, withIcon: false),
                           AppPill.mode(record.mode, withIcon: false),
+                          if (record.isInProgress)
+                            Text(
+                              'In progress, not scored',
+                              style: context.text.labelSmall?.copyWith(
+                                color: c.textHint,
+                              ),
+                            ),
                         ],
                       ),
                     ],
@@ -142,8 +161,7 @@ class HistoryDebateCard extends StatelessWidget {
                     tone: pointsPositive
                         ? AppPillTone.positive
                         : AppPillTone.negative,
-                    label:
-                        '${pointsPositive ? '+' : ''}${record.pointsEarned}',
+                    label: '${pointsPositive ? '+' : ''}${record.pointsEarned}',
                   ),
                   AppSpacing.hSm,
                 ],
@@ -167,12 +185,20 @@ class HistoryDebateCard extends StatelessWidget {
         ? '  +${record.pointsEarned}'
         : '';
     return AppPlainRow(
-      leading: ScoreNumber(record.score),
+      leading: record.isInProgress
+          ? Text('…', style: context.mono(size: 15, color: c.textHint))
+          : ScoreNumber(record.score),
       title: record.topic,
-      subtitle: '${record.stance} · ${modeLabel(record.mode)}$points',
+      subtitle: record.isInProgress
+          ? '${record.stance} · ${modeLabel(record.mode)} · In progress, not scored'
+          : '${record.stance} · ${modeLabel(record.mode)}$points',
       trailing: Text(
         DateFormat.jm().format(record.date),
-        style: context.mono(size: 11, weight: FontWeight.w500, color: c.textHint),
+        style: context.mono(
+          size: 11,
+          weight: FontWeight.w500,
+          color: c.textHint,
+        ),
       ),
       chevron: false,
       onTap: onTap,

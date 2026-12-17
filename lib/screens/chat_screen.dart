@@ -57,6 +57,11 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _isEnding = false;
   String _endTitle = 'Scoring your debate';
 
+  /// History document for this debate. It is created on the first auto-save and
+  /// updated in place until the debate is scored, so there is never a duplicate.
+  DocumentReference<Map<String, dynamic>>? _historyDocRef;
+  final DateTime _startedAt = DateTime.now();
+
   /// Dicebear seed for the user's avatar column on wide layouts.
   String? _avatarSeed;
 
@@ -166,6 +171,67 @@ class _ChatScreenState extends State<ChatScreen> {
     }, SetOptions(merge: true));
   }
 
+  DocumentReference<Map<String, dynamic>> _getOrCreateHistoryDocRef(
+    String uid,
+  ) {
+    return _historyDocRef ??= FirebaseFirestore.instance
+        .collection('debates')
+        .doc(uid)
+        .collection('history')
+        .doc();
+  }
+
+  List<Map<String, dynamic>> _serializedMessages() => _messages
+      .map(
+        (m) => {
+          'text': m.text,
+          'isUser': m.isUser,
+          'timestamp': m.timestamp.toIso8601String(),
+          'coachTip': m.coachTip,
+        },
+      )
+      .toList();
+
+  /// Rough live score (10 to 95) from how much the user has argued. It is only a
+  /// placeholder for an unfinished debate; the AI judge replaces it when scored.
+  int _estimateCurrentScore() {
+    final mine = _messages.where((m) => m.isUser).toList();
+    if (mine.isEmpty) return 10;
+    final avgLength =
+        mine.map((m) => m.text.length).reduce((a, b) => a + b) / mine.length;
+    final estimate = 25 + mine.length * 8 + (avgLength / 8).clamp(0, 20);
+    return estimate.round().clamp(10, 95);
+  }
+
+  /// Auto-saves the debate so a closed tab or crash does not lose it. Never
+  /// throws and never blocks the chat.
+  Future<void> _saveProgressToHistory() async {
+    if (_isEnding) return;
+    final user = AuthService.currentUser;
+    if (user == null || !_messages.any((m) => m.isUser)) return;
+    try {
+      await _getOrCreateHistoryDocRef(user.uid).set({
+        'topic': widget.topic,
+        'stance': widget.stance,
+        'difficulty': widget.difficulty,
+        'mode': widget.mode.name,
+        'isRanked': widget.mode == DebateMode.ranked,
+        'timerMinutes': widget.timerMinutes,
+        'status': 'active',
+        'score': _estimateCurrentScore(),
+        'summary': 'In-progress debate (auto-saved)',
+        'strengths': <String>[],
+        'weaknesses': <String>[],
+        'pointsEarned': 0,
+        'messageCount': _messages.length,
+        'date': _startedAt.toIso8601String(),
+        'messages': _serializedMessages(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('Auto-save failed: $e');
+    }
+  }
+
   Future<void> _sendMessage() async {
     if (_isSending || _isAiTyping || _isEnding) return;
 
@@ -191,6 +257,7 @@ class _ChatScreenState extends State<ChatScreen> {
       _isAiTyping = true;
     });
     _scrollToBottom();
+    unawaited(_saveProgressToHistory());
 
     try {
       final priorHistory = _messages.length > 1
@@ -213,6 +280,7 @@ class _ChatScreenState extends State<ChatScreen> {
         _messages.add(aiReply);
       });
       _scrollToBottom();
+      unawaited(_saveProgressToHistory());
     } catch (e) {
       debugPrint('Error sending message: $e');
       if (mounted) {
@@ -351,38 +419,35 @@ class _ChatScreenState extends State<ChatScreen> {
     );
     debugPrint('TIMER DURATION: $durationMinutes minutes');
     try {
-      await FirebaseFirestore.instance
-          .collection('debates')
-          .doc(currentUser.uid)
-          .collection('history')
-          .add({
-            'topic': widget.topic,
-            'stance': widget.stance,
-            'difficulty': widget.difficulty,
-            'score': finalScore,
-            'mode': widget.mode.name,
-            'summary': summary,
-            'strengths': strengths,
-            'weaknesses': weaknesses,
-            'messageCount': _messages.length,
-            'date': DateTime.now().toIso8601String(),
-            'status': 'completed',
-            'isRanked': widget.mode == DebateMode.ranked,
-            'pointsEarned': pointsEarned,
-            'timerMinutes': widget.timerMinutes,
-            'durationMinutes': durationMinutes,
-            'rankAtTime': currentRank,
-            'messages': _messages
-                .map(
-                  (m) => {
-                    'text': m.text,
-                    'isUser': m.isUser,
-                    'timestamp': m.timestamp.toIso8601String(),
-                    'coachTip': m.coachTip,
-                  },
-                )
-                .toList(),
-          });
+      // Updates the auto-saved document in place (or creates it if none exists yet).
+      await _getOrCreateHistoryDocRef(currentUser.uid).set({
+        'topic': widget.topic,
+        'stance': widget.stance,
+        'difficulty': widget.difficulty,
+        'score': finalScore,
+        'mode': widget.mode.name,
+        'summary': summary,
+        'strengths': strengths,
+        'weaknesses': weaknesses,
+        'messageCount': _messages.length,
+        'date': DateTime.now().toIso8601String(),
+        'status': 'completed',
+        'isRanked': widget.mode == DebateMode.ranked,
+        'pointsEarned': pointsEarned,
+        'timerMinutes': widget.timerMinutes,
+        'durationMinutes': durationMinutes,
+        'rankAtTime': currentRank,
+        'messages': _messages
+            .map(
+              (m) => {
+                'text': m.text,
+                'isUser': m.isUser,
+                'timestamp': m.timestamp.toIso8601String(),
+                'coachTip': m.coachTip,
+              },
+            )
+            .toList(),
+      }, SetOptions(merge: true));
     } catch (e) {
       // Show the score anyway; tell the user the history copy was not saved.
       debugPrint('Error saving debate to history: $e');

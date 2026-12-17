@@ -105,6 +105,7 @@ The interactive debate interface:
 - **Header**: on phones "topic · stance" over "mode · difficulty", the timer arc (when a timer is set) and a quiet "End" link; on wide layouts a glass bar with the same information, and from 900 px a sticky side panel with the debate summary and, in Learning mode, the latest coach tip.
 - **Message List**: user messages are right-aligned accent bubbles; AI replies are left-ruled text blocks labelled CLASHBOT (bubbles with avatars on wide layouts). The chat avatar seed comes from `AvatarPreferences` (SharedPreferences, default `Felix`). Timestamps appear once per run of messages.
 - **Typing Indicator**: Shows bouncing dots while the AI endpoint processes.
+- **Auto-save**: once you have sent a message, the debate is saved to History after every message and reply (status `active`, with a rough estimated score). If the tab closes or the app dies, the debate is still there, marked "In progress, not scored", and it is left out of the History, Home and Profile numbers. When the debate is scored, the same record is updated with the judge's result, so there are no duplicates.
 - **Quota**: sending messages does not use the daily quota. The Home screen blocks starting a new debate when the 40 daily uses are spent.
 - **Learning Mode**: Underneath the AI counter-argument, a separate card highlights the AI debate coach's tips and feedback on the user's last message.
 - **Timer**: when it expires the debate ends automatically.
