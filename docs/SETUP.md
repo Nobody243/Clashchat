@@ -103,4 +103,5 @@ To publish the web app: `flutter build web --release` then `firebase deploy --on
 | `Unable to load asset: env` | create the `env` file from `env.example` |
 | Google sign-in fails on an Android debug build | add your debug SHA-1 to Firebase (section 5) |
 | AI replies fail from the browser | origin not in the Worker's `ALLOWED_ORIGINS`, or the secret in `env` does not match the Worker |
-| "Daily usage exhausted" | the 40 uses per day are spent; they reset at UTC midnight |
+| "Daily usage exhausted" | the 40 scored debates per day are spent; they reset at UTC midnight |
+| `flutter run` fails downloading from `storage.flutter-io.cn` (HTTP 522) | a China mirror is set in your environment. Remove it: `[Environment]::SetEnvironmentVariable('FLUTTER_STORAGE_BASE_URL', $null, 'User')` and the same for `PUB_HOSTED_URL`, then open a new terminal |

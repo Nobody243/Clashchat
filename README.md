@@ -41,7 +41,7 @@ The **frontend** is `lib/`. The **backend** is three parts: Firebase Authenticat
 - Three modes: **Casual**, **Ranked** (points and five ranks, Newcomer to Grandmaster) and **Learning** (a coaching tip after every reply)
 - AI opponent, coach and judge using Groq-hosted models, with a three-model fallback
 - Debate history with transcripts and filters, profile with avatars, daily motion
-- A daily limit of 40 AI uses per user, per-user rate limiting in the proxy
+- A daily limit of 40 scored debates per user (one use is spent when a debate is scored), plus per-user rate limiting in the proxy
 - Light and dark themes, layouts that adapt from phone to desktop browser
 
 ## Run it on your computer

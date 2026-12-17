@@ -193,24 +193,6 @@ class _ChatScreenState extends State<ChatScreen> {
     _scrollToBottom();
 
     try {
-      final quotaAvailable = await UsageQuotaService.consume(currentUser.uid);
-      if (!quotaAvailable) {
-        if (!mounted) return;
-        setState(() {
-          _messages.remove(userMsg);
-          _isAiTyping = false;
-          _isSending = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Daily usage exhausted. You have no debate uses left today.',
-            ),
-          ),
-        );
-        return;
-      }
-
       final priorHistory = _messages.length > 1
           ? _messages.sublist(0, _messages.length - 1)
           : const <ChatMessage>[];
@@ -265,7 +247,20 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
 
-    if (!await UsageQuotaService.consume(currentUser.uid)) {
+    // One daily use is spent per scored debate (not per message).
+    final bool quotaAvailable;
+    try {
+      quotaAvailable = await UsageQuotaService.consume(currentUser.uid);
+    } catch (e) {
+      debugPrint('Error consuming quota: $e');
+      if (!mounted) return;
+      setState(() => _isEnding = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not check your daily usage: $e')),
+      );
+      return;
+    }
+    if (!quotaAvailable) {
       if (!mounted) return;
       setState(() => _isEnding = false);
       ScaffoldMessenger.of(context).showSnackBar(
@@ -338,7 +333,12 @@ class _ChatScreenState extends State<ChatScreen> {
       }
     }
 
-    await _completeDebateSession();
+    try {
+      await _completeDebateSession();
+    } catch (e) {
+      // The session marker is bookkeeping only; never block saving the debate.
+      debugPrint('Error completing debate session: $e');
+    }
 
     // Calculate duration: use elapsed time if timer was running, otherwise estimate from messages
     final int durationMinutes = widget.timerMinutes != null
@@ -350,38 +350,48 @@ class _ChatScreenState extends State<ChatScreen> {
       'SAVING TO FIRESTORE - Score: $finalScore (Type: ${finalScore.runtimeType})',
     );
     debugPrint('TIMER DURATION: $durationMinutes minutes');
-    await FirebaseFirestore.instance
-        .collection('debates')
-        .doc(currentUser.uid)
-        .collection('history')
-        .add({
-          'topic': widget.topic,
-          'stance': widget.stance,
-          'difficulty': widget.difficulty,
-          'score': finalScore,
-          'mode': widget.mode.name,
-          'summary': summary,
-          'strengths': strengths,
-          'weaknesses': weaknesses,
-          'messageCount': _messages.length,
-          'date': DateTime.now().toIso8601String(),
-          'status': 'completed',
-          'isRanked': widget.mode == DebateMode.ranked,
-          'pointsEarned': pointsEarned,
-          'timerMinutes': widget.timerMinutes,
-          'durationMinutes': durationMinutes,
-          'rankAtTime': currentRank,
-          'messages': _messages
-              .map(
-                (m) => {
-                  'text': m.text,
-                  'isUser': m.isUser,
-                  'timestamp': m.timestamp.toIso8601String(),
-                  'coachTip': m.coachTip,
-                },
-              )
-              .toList(),
-        });
+    try {
+      await FirebaseFirestore.instance
+          .collection('debates')
+          .doc(currentUser.uid)
+          .collection('history')
+          .add({
+            'topic': widget.topic,
+            'stance': widget.stance,
+            'difficulty': widget.difficulty,
+            'score': finalScore,
+            'mode': widget.mode.name,
+            'summary': summary,
+            'strengths': strengths,
+            'weaknesses': weaknesses,
+            'messageCount': _messages.length,
+            'date': DateTime.now().toIso8601String(),
+            'status': 'completed',
+            'isRanked': widget.mode == DebateMode.ranked,
+            'pointsEarned': pointsEarned,
+            'timerMinutes': widget.timerMinutes,
+            'durationMinutes': durationMinutes,
+            'rankAtTime': currentRank,
+            'messages': _messages
+                .map(
+                  (m) => {
+                    'text': m.text,
+                    'isUser': m.isUser,
+                    'timestamp': m.timestamp.toIso8601String(),
+                    'coachTip': m.coachTip,
+                  },
+                )
+                .toList(),
+          });
+    } catch (e) {
+      // Show the score anyway; tell the user the history copy was not saved.
+      debugPrint('Error saving debate to history: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not save debate to history: $e')),
+        );
+      }
+    }
 
     if (!mounted) return;
 

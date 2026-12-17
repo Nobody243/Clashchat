@@ -45,7 +45,7 @@ On phones (< 600 px) the **Home Dashboard** is a single column:
 On wider screens the dashboard is a bento grid with:
 - **Header**: time-of-day greeting, display name and the Dicebear avatar ringed in the rank color.
 - **Rank card**: rank icon, title, points (monospace) and progress to the next rank.
-- **Usage card**: AI uses today out of the daily quota of 40, with a progress bar and a lock state.
+- **Usage card**: debates used today out of the daily quota of 40, with a progress bar and a lock state.
 - **Game Modes**: three tiles (one grouped list under 700 px of content width) routing to the start of a debate:
   1. **Casual Mode**: Free practice with custom difficulty and timer constraints.
   2. **Ranked Mode**: Competitive match with points on the line, difficulty matched to user rank, and a quick 5-minute or a full 10–30-minute clock.
@@ -105,10 +105,10 @@ The interactive debate interface:
 - **Header**: on phones "topic · stance" over "mode · difficulty", the timer arc (when a timer is set) and a quiet "End" link; on wide layouts a glass bar with the same information, and from 900 px a sticky side panel with the debate summary and, in Learning mode, the latest coach tip.
 - **Message List**: user messages are right-aligned accent bubbles; AI replies are left-ruled text blocks labelled CLASHBOT (bubbles with avatars on wide layouts). The chat avatar seed comes from `AvatarPreferences` (SharedPreferences, default `Felix`). Timestamps appear once per run of messages.
 - **Typing Indicator**: Shows bouncing dots while the AI endpoint processes.
-- **Quota**: each sent message consumes one of the 40 daily AI uses before the request is made; when exhausted the message is withdrawn and a snackbar explains.
+- **Quota**: sending messages does not use the daily quota. The Home screen blocks starting a new debate when the 40 daily uses are spent.
 - **Learning Mode**: Underneath the AI counter-argument, a separate card highlights the AI debate coach's tips and feedback on the user's last message.
 - **Timer**: when it expires the debate ends automatically.
-Tapping **"End"** (after a confirmation dialog) consumes one more AI use, scores the debate, awards ranked points, saves the record to `debates/{uid}/history` and routes to the **Results Screen**.
+Tapping **"End"** (after a confirmation dialog) consumes one of the 40 daily uses, scores the debate, awards ranked points, saves the record to `debates/{uid}/history` (if saving fails, a snackbar says so and the result still opens) and routes to the **Results Screen**.
 
 ---
 
