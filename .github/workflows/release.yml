@@ -104,6 +104,25 @@ jobs:
           echo "$FB_B64" | base64 -d > lib/firebase_options.dart
           echo "$GS_B64" | base64 -d > android/app/google-services.json
 
+      - name: Restore Android Release Signing Key
+        # Without a fixed key every CI build is signed with a fresh throwaway debug key,
+        # so its SHA-1 never matches Firebase and Google Sign-In fails on the APK.
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for var in KS_B64 KS_PASS KEY_ALIAS KEY_PASS; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Signing secret for $var is not set (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)."
+              exit 1
+            fi
+          done
+          echo "$KS_B64" | base64 -d > android/app/upload.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload.jks\n' \
+            "$KS_PASS" "$KEY_PASS" "$KEY_ALIAS" > android/key.properties
+
       - name: Install Flutter Dependencies
         run: flutter pub get
 
