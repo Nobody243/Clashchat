@@ -68,9 +68,11 @@ jobs:
           java-version: '17'
           cache: 'gradle'
 
-      - name: Set up Flutter Stable SDK
+      - name: Set up Flutter SDK (pinned)
+        # Pinned: the newest stable Flutter now demands a newer Gradle than this project uses.
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.47.2'
           channel: 'stable'
           cache: true
 
