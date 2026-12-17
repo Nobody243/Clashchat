@@ -12,7 +12,7 @@
   missing. Safe to run again: an existing clone is updated, installed tools are skipped.
 
 .PARAMETER Dir
-  Where to put the project. Default: D:\Work\Projects\ClashChat (created if needed), or ClashChat in your user folder when there is no D: drive.
+  Where to put the project. Default: D:\Projects\ClashChat (created if needed), or ClashChat in your user folder when there is no D: drive.
 .PARAMETER ConfigZip
   Zip with env, lib/firebase_options.dart and android/app/google-services.json.
   Default: ClashChat_LocalConfig.zip next to this script.
@@ -22,7 +22,7 @@
   Do everything except launching the app.
 #>
 param(
-    [string]$Dir = $(if (Test-Path "D:\") { "D:\Work\Projects\ClashChat" } else { Join-Path $HOME "ClashChat" }),
+    [string]$Dir = $(if (Test-Path "D:\") { "D:\Projects\ClashChat" } else { Join-Path $HOME "ClashChat" }),
     [string]$ConfigZip = (Join-Path $PSScriptRoot "ClashChat_LocalConfig.zip"),
     [string]$Device = "chrome",
     [switch]$NoRun
