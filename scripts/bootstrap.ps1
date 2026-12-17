@@ -12,7 +12,7 @@
   missing. Safe to run again: an existing clone is updated, installed tools are skipped.
 
 .PARAMETER Dir
-  Where to put the project. Default: ClashChat in your user folder.
+  Where to put the project. Default: D:\Work\Projects\ClashChat (created if needed), or ClashChat in your user folder when there is no D: drive.
 .PARAMETER ConfigZip
   Zip with env, lib/firebase_options.dart and android/app/google-services.json.
   Default: ClashChat_LocalConfig.zip next to this script.
@@ -22,7 +22,7 @@
   Do everything except launching the app.
 #>
 param(
-    [string]$Dir = (Join-Path $HOME "ClashChat"),
+    [string]$Dir = $(if (Test-Path "D:\") { "D:\Work\Projects\ClashChat" } else { Join-Path $HOME "ClashChat" }),
     [string]$ConfigZip = (Join-Path $PSScriptRoot "ClashChat_LocalConfig.zip"),
     [string]$Device = "chrome",
     [switch]$NoRun
@@ -98,6 +98,7 @@ if ($Device -eq "chrome") {
 }
 
 Step "Getting the code into $Dir"
+New-Item -ItemType Directory -Force (Split-Path $Dir) | Out-Null
 if (Test-Path (Join-Path $Dir ".git")) {
     git -C $Dir pull --ff-only
     if ($LASTEXITCODE -ne 0) { Fail "Could not update the existing clone. Commit or stash your changes and retry." }
