@@ -55,6 +55,8 @@ powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 flutter run -d chrome
 ```
 
+**One-step alternative:** `scripts/bootstrap.ps1` does all of this for you. It clones the repo, restores your private config zip if it sits next to the script, installs dependencies and starts the app in Chrome.
+
 The app needs three local files that are **not** in git because they belong to the Firebase project: `env`, `lib/firebase_options.dart` and `android/app/google-services.json`. The setup script tells you which are missing. Copy them from the machine where the project already runs, or generate them with `flutterfire configure`. [docs/SETUP.md](docs/SETUP.md) has every step, including Android sign-in, the proxy and releases.
 
 ## Tests
