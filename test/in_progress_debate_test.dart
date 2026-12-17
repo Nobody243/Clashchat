@@ -10,19 +10,19 @@ import 'package:clashchat/ui/ui.dart';
 import 'package:clashchat/widgets/history_summary_strip.dart';
 
 DebateRecord record(int score, {String status = 'completed'}) => DebateRecord(
-      id: 'd$score$status',
-      topic: 'Topic',
-      stance: 'For',
-      score: score,
-      isRanked: false,
-      mode: DebateMode.casual,
-      difficulty: 'Medium',
-      pointsEarned: 0,
-      rankAtTime: 'Newcomer',
-      durationMinutes: 0,
-      date: DateTime(2026, 1, 1),
-      status: status,
-    );
+  id: 'd$score$status',
+  topic: 'Topic',
+  stance: 'For',
+  score: score,
+  isRanked: false,
+  mode: DebateMode.casual,
+  difficulty: 'Medium',
+  pointsEarned: 0,
+  rankAtTime: 'Newcomer',
+  durationMinutes: 0,
+  date: DateTime(2026, 1, 1),
+  status: status,
+);
 
 void main() {
   AppBackdrop.animationsEnabled = false;
@@ -32,23 +32,29 @@ void main() {
     expect(record(50, status: 'active').isInProgress, isTrue);
   });
 
-  testWidgets('History summary ignores unscored in-progress debates',
-      (tester) async {
-    await tester.pumpWidget(ChangeNotifierProvider(
-      create: (_) => ThemeProvider(),
-      child: MaterialApp(
-        theme: AppTheme.dark(),
-        home: Scaffold(
-          body: HistorySummaryStrip(
-            compact: true,
-            records: [record(80), record(20, status: 'active')],
+  testWidgets('History summary counts unfinished debates by their estimate', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => ThemeProvider(),
+        child: MaterialApp(
+          theme: AppTheme.dark(),
+          home: Scaffold(
+            body: HistorySummaryStrip(
+              compact: true,
+              records: [
+                record(80),
+                record(20, status: 'active'),
+              ],
+            ),
           ),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle(const Duration(seconds: 2));
-    // One scored debate: Debates = 1, Avg score = 80 (the estimate of 20 is ignored).
-    expect(find.text('80'), findsWidgets);
-    expect(find.text('2'), findsNothing);
+    // Both debates count: Debates = 2, Avg score = 50.
+    expect(find.text('2'), findsWidgets);
+    expect(find.text('50'), findsWidgets);
   });
 }

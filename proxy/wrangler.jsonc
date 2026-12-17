@@ -25,11 +25,11 @@
 	"vars": {
 		// Firebase project whose ID tokens this proxy accepts.
 		"FIREBASE_PROJECT_ID": "clashchat-54dc0",
+		// "true"  → every request must carry a valid Firebase ID token (the
+		//           current app always sends one). This is the setting to use.
 		// "false" → a token is verified when present; otherwise the shared secret
-		//           alone is accepted. Keep this while older clients are live.
-		// "true"  → every request must carry a valid Firebase ID token.
-		//           Flip to "true" once all clients send the token (see README).
-		"REQUIRE_FIREBASE_AUTH": "false",
+		//           alone is accepted (only for very old clients).
+		"REQUIRE_FIREBASE_AUTH": "true",
 		// Browser origins allowed to call this Worker. Native apps send no Origin
 		// header and are unaffected. Leave empty ("") to allow any origin.
 		"ALLOWED_ORIGINS": "https://clashchat-54dc0.web.app,https://clashchat-54dc0.firebaseapp.com,http://localhost:5000,http://localhost:8080"

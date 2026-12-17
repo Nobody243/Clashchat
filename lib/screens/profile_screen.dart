@@ -177,10 +177,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 .collection('history')
                 .snapshots(),
             builder: (context, debatesSnap) {
-              final debates = (debatesSnap.data?.docs ?? [])
-                  .where((d) =>
-                      (d.data() as Map<String, dynamic>)['status'] != 'active')
-                  .toList();
+              final debates = debatesSnap.data?.docs ?? [];
               final totalDebates = debates.length;
               final wins = debates.where((d) {
                 final data = d.data() as Map<String, dynamic>;

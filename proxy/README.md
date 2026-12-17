@@ -29,7 +29,7 @@ npx wrangler deploy
 Non-secret config lives in `wrangler.jsonc` → `vars`:
 
 - `FIREBASE_PROJECT_ID` — tokens from any other project are rejected.
-- `REQUIRE_FIREBASE_AUTH` — `"false"` in `wrangler.jsonc` for the rollout (a token is still verified when present). Set to `"true"` once every client sends one.
+- `REQUIRE_FIREBASE_AUTH` — `"true"` in `wrangler.jsonc`: every request must carry a valid Firebase ID token. Use `"false"` only to let very old clients (shared secret only) through.
 - `ALLOWED_ORIGINS` — comma-separated list of browser origins.
 
 Local dev: copy `.dev.vars.example` to `.dev.vars`, fill in values, run `npx wrangler dev`.

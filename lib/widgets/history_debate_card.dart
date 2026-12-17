@@ -96,25 +96,13 @@ class HistoryDebateCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                if (record.isInProgress)
-                  SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Center(
-                      child: Text(
-                        '…',
-                        style: context.mono(size: 18, color: c.textHint),
-                      ),
-                    ),
-                  )
-                else
-                  ScoreRing(
-                    value: record.score.toDouble(),
-                    size: 44,
-                    stroke: 4,
-                    color: scoreColor(context, record.score),
-                    animate: false,
-                  ),
+                ScoreRing(
+                  value: record.score.toDouble(),
+                  size: 44,
+                  stroke: 4,
+                  color: scoreColor(context, record.score),
+                  animate: false,
+                ),
                 AppSpacing.hMd,
                 Expanded(
                   child: Column(
@@ -144,7 +132,7 @@ class HistoryDebateCard extends StatelessWidget {
                           AppPill.mode(record.mode, withIcon: false),
                           if (record.isInProgress)
                             Text(
-                              'In progress, not scored',
+                              'Left unfinished · estimated score',
                               style: context.text.labelSmall?.copyWith(
                                 color: c.textHint,
                               ),
@@ -185,12 +173,10 @@ class HistoryDebateCard extends StatelessWidget {
         ? '  +${record.pointsEarned}'
         : '';
     return AppPlainRow(
-      leading: record.isInProgress
-          ? Text('…', style: context.mono(size: 15, color: c.textHint))
-          : ScoreNumber(record.score),
+      leading: ScoreNumber(record.score),
       title: record.topic,
       subtitle: record.isInProgress
-          ? '${record.stance} · ${modeLabel(record.mode)} · In progress, not scored'
+          ? '${record.stance} · ${modeLabel(record.mode)} · Left unfinished, estimated'
           : '${record.stance} · ${modeLabel(record.mode)}$points',
       trailing: Text(
         DateFormat.jm().format(record.date),

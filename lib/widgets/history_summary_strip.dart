@@ -23,8 +23,6 @@ class HistorySummaryStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Auto-saved, unscored debates carry only an estimate: leave them out of the numbers.
-    final records = this.records.where((r) => !r.isInProgress).toList();
     if (records.isEmpty) return const SizedBox.shrink();
     final avg =
         (records.map((r) => r.score).reduce((a, b) => a + b) / records.length)

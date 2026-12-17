@@ -246,7 +246,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       if (_stanceFilter != 'All' && r.stance != _stanceFilter) {
         return false;
       }
-      if (!r.isInProgress && r.score < _minScore) {
+      if (r.score < _minScore) {
         return false;
       }
       return true;

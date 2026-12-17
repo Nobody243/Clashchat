@@ -62,6 +62,10 @@ class _ChatScreenState extends State<ChatScreen> {
   DocumentReference<Map<String, dynamic>>? _historyDocRef;
   final DateTime _startedAt = DateTime.now();
 
+  /// The debate's one daily use is spent when the first message is sent, so a
+  /// debate that is abandoned half-way still counts.
+  bool _quotaSpent = false;
+
   /// Dicebear seed for the user's avatar column on wide layouts.
   String? _avatarSeed;
 
@@ -241,6 +245,31 @@ class _ChatScreenState extends State<ChatScreen> {
     final currentUser = AuthService.currentUser;
     if (currentUser == null) return;
 
+    // The first message starts the debate and spends its one daily use.
+    if (!_quotaSpent) {
+      setState(() => _isSending = true);
+      try {
+        if (!await UsageQuotaService.consume(currentUser.uid)) {
+          if (!mounted) return;
+          setState(() => _isSending = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Daily limit reached. Come back tomorrow.'),
+            ),
+          );
+          return;
+        }
+        _quotaSpent = true;
+      } catch (e) {
+        if (!mounted) return;
+        setState(() => _isSending = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not check your daily usage: $e')),
+        );
+        return;
+      }
+    }
+
     // Immediately clear input controller so subsequent taps/keystrokes cannot resend
     _inputCtrl.clear();
 
@@ -315,30 +344,34 @@ class _ChatScreenState extends State<ChatScreen> {
       return;
     }
 
-    // One daily use is spent per scored debate (not per message).
-    final bool quotaAvailable;
-    try {
-      quotaAvailable = await UsageQuotaService.consume(currentUser.uid);
-    } catch (e) {
-      debugPrint('Error consuming quota: $e');
-      if (!mounted) return;
-      setState(() => _isEnding = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not check your daily usage: $e')),
-      );
-      return;
-    }
-    if (!quotaAvailable) {
-      if (!mounted) return;
-      setState(() => _isEnding = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Daily usage exhausted. You cannot generate a score right now.',
+    // Normally spent already by the first message; a debate ended with no
+    // message at all spends it here.
+    if (!_quotaSpent) {
+      final bool quotaAvailable;
+      try {
+        quotaAvailable = await UsageQuotaService.consume(currentUser.uid);
+      } catch (e) {
+        debugPrint('Error consuming quota: $e');
+        if (!mounted) return;
+        setState(() => _isEnding = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not check your daily usage: $e')),
+        );
+        return;
+      }
+      if (!quotaAvailable) {
+        if (!mounted) return;
+        setState(() => _isEnding = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Daily usage exhausted. You cannot generate a score right now.',
+            ),
           ),
-        ),
-      );
-      return;
+        );
+        return;
+      }
+      _quotaSpent = true;
     }
 
     if (!mounted) return;
