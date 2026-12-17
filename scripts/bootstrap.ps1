@@ -1,14 +1,15 @@
 <#
 .SYNOPSIS
-  Clones ClashChat, restores your private config, installs dependencies and runs the app in Chrome.
+  One-shot setup for a fresh Windows laptop: installs missing tools, clones ClashChat,
+  restores private config, installs dependencies and starts the dev server in Chrome.
 
 .DESCRIPTION
-  Copy this one file (and ClashChat_LocalConfig.zip, if you have it) to any Windows machine
-  that has Git and Flutter, then run:
+  Run it from PowerShell:
 
       powershell -ExecutionPolicy Bypass -File bootstrap.ps1
 
-  Safe to run again: an existing clone is updated instead of cloned.
+  It installs Git (winget), Flutter 3.47.2 (git clone to C:\src\flutter) and Chrome (winget) if they are
+  missing. Safe to run again: an existing clone is updated, installed tools are skipped.
 
 .PARAMETER Dir
   Where to put the project. Default: ClashChat in your user folder.
@@ -28,14 +29,71 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $Repo = "https://github.com/Nobody243/ClashChat.git"
+$FlutterVersion = "3.47.2"
+$FlutterDir = "C:\src\flutter"
+# A private copy of this script can carry the config zip here as base64. Leave empty in git.
+$EmbeddedConfigB64 = ''
 
 function Step($text) { Write-Host "`n==> $text" -ForegroundColor Cyan }
 function Fail($text) { Write-Host "`nERROR: $text" -ForegroundColor Red; exit 1 }
+function Has($name) { [bool](Get-Command $name -ErrorAction SilentlyContinue) }
+function RefreshPath {
+    $env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+}
+function WingetInstall($id) {
+    if (-not (Has "winget")) { return $false }
+    winget install --id $id -e --silent --accept-package-agreements --accept-source-agreements
+    RefreshPath
+    return $true
+}
 
 Step "Checking tools"
-foreach ($tool in "git", "flutter") {
-    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
-        Fail "'$tool' was not found. Install it first (see docs/SETUP.md, section 1)."
+if (-not (Has "git")) {
+    Write-Host "Git is missing. Installing with winget..."
+    [void](WingetInstall "Git.Git")
+    if (-not (Has "git")) {
+        $guess = "C:\Program Files\Git\cmd"
+        if (Test-Path $guess) { $env:Path += ";$guess" }
+    }
+    if (-not (Has "git")) { Fail "Could not install Git. Install it from https://git-scm.com, open a new terminal and run this again." }
+}
+Write-Host "git: $(git --version)"
+
+if (-not (Has "flutter")) {
+    if (Test-Path (Join-Path $FlutterDir "bin\flutter.bat")) {
+        $env:Path += ";$FlutterDir\bin"
+    } else {
+        Write-Host "Flutter is missing. Installing $FlutterVersion to $FlutterDir (a few minutes)..."
+        New-Item -ItemType Directory -Force (Split-Path $FlutterDir) | Out-Null
+        git clone --depth 1 --branch $FlutterVersion https://github.com/flutter/flutter.git $FlutterDir
+        if ($LASTEXITCODE -ne 0) { Fail "Could not download Flutter $FlutterVersion." }
+        $env:Path += ";$FlutterDir\bin"
+    }
+    $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+    if ($userPath -notlike "*$FlutterDir\bin*") {
+        [Environment]::SetEnvironmentVariable("Path", "$userPath;$FlutterDir\bin", "User")
+        Write-Host "Added $FlutterDir\bin to your PATH (new terminals will see it)."
+    }
+}
+if (-not (Has "flutter")) { Fail "Flutter is not available. Open a new terminal and run this again." }
+$flutterVer = (flutter --version 2>&1 | Select-String "Flutter (\d+\.\d+\.\d+)").Matches[0].Groups[1].Value
+Write-Host "flutter: $flutterVer"
+if ($flutterVer -ne $FlutterVersion) {
+    Write-Host "Note: the project is tested with Flutter $FlutterVersion; you have $flutterVer." -ForegroundColor Yellow
+}
+
+if ($Device -eq "chrome") {
+    $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe",
+                "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe",
+                "$env:LOCALAPPDATA\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ }
+    if (-not $chrome) {
+        Write-Host "Chrome is missing. Installing with winget..."
+        [void](WingetInstall "Google.Chrome")
+        $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ }
+        if (-not $chrome) {
+            Write-Host "Chrome not available; using Edge instead." -ForegroundColor Yellow
+            $Device = "edge"
+        }
     }
 }
 
@@ -52,22 +110,25 @@ if (Test-Path (Join-Path $Dir ".git")) {
 Set-Location $Dir
 
 Step "Restoring private config (env, firebase_options.dart, google-services.json)"
+$tempZip = $null
+if ($EmbeddedConfigB64) {
+    $tempZip = Join-Path $env:TEMP "ClashChat_LocalConfig.zip"
+    [IO.File]::WriteAllBytes($tempZip, [Convert]::FromBase64String($EmbeddedConfigB64))
+    $ConfigZip = $tempZip
+}
 if (Test-Path $ConfigZip) {
     Expand-Archive -Path $ConfigZip -DestinationPath $Dir -Force
     Remove-Item (Join-Path $Dir "READ_ME.txt") -ErrorAction SilentlyContinue
-    Write-Host "Restored from $ConfigZip"
+    if ($tempZip) { Remove-Item $tempZip -ErrorAction SilentlyContinue }
+    Write-Host "Private config restored."
 } else {
-    Write-Host "No config zip at $ConfigZip" -ForegroundColor Yellow
-    if (-not (Test-Path "lib/firebase_options.dart") -and (Get-Command flutterfire -ErrorAction SilentlyContinue)) {
-        Write-Host "Running flutterfire configure (sign in to Firebase if asked)..."
-        flutterfire configure --project clashchat-54dc0 --platforms android,web --yes
-    }
+    Write-Host "No config zip found at $ConfigZip" -ForegroundColor Yellow
 }
 
 Step "Installing dependencies and checking setup"
 powershell -ExecutionPolicy Bypass -File (Join-Path $Dir "scripts/setup.ps1")
 if ($LASTEXITCODE -eq 2) {
-    Fail "Setup is incomplete (see the list above). Put the missing files in place and run this script again."
+    Fail "Setup is incomplete (see the list above). Put ClashChat_LocalConfig.zip next to this script and run it again."
 } elseif ($LASTEXITCODE -ne 0) {
     Fail "Setup failed."
 }
@@ -77,5 +138,5 @@ if ($NoRun) {
     exit 0
 }
 
-Step "Running ClashChat on $Device (press q to quit, r to hot reload)"
+Step "Starting the dev server on $Device (q quits, r hot-reloads)"
 flutter run -d $Device
