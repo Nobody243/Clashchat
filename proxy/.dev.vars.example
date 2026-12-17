@@ -1,0 +1,6 @@
+# Copy to .dev.vars for `npx wrangler dev`. Never commit .dev.vars.
+GROQ_API_KEY=gsk_your_groq_key_here
+APP_SHARED_SECRET=generate_with__openssl_rand_-hex_32
+# Optional local overrides of wrangler.jsonc vars:
+# REQUIRE_FIREBASE_AUTH=false
+# ALLOWED_ORIGINS=

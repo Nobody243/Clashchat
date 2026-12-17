@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  app:
+    name: Flutter analyze and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.2'
+          channel: 'stable'
+          cache: true
+      - name: Restore git-ignored config
+        env:
+          FB_B64: ${{ secrets.FIREBASE_OPTIONS_B64 }}
+        run: |
+          if [ -z "$FB_B64" ]; then echo "::error::FIREBASE_OPTIONS_B64 secret is not set"; exit 1; fi
+          cp env.example env
+          echo "$FB_B64" | base64 -d > lib/firebase_options.dart
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+
+  proxy:
+    name: Proxy tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: proxy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: proxy/package-lock.json
+      - run: npm ci
+      - run: npx vitest run

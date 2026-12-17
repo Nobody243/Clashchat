@@ -19,8 +19,7 @@ By participating in this project, you agree to maintain a respectful and inclusi
 
 ### Prerequisites
 
-- Flutter SDK 3.11.1 or higher
-- Dart SDK 3.11.1 or higher
+- Flutter SDK (stable channel) bundling Dart SDK 3.11.1 or higher (`environment: sdk: ^3.11.1` in `pubspec.yaml`)
 - Git
 - Android Studio or VS Code with Flutter extensions
 
@@ -46,10 +45,13 @@ cp env.example env
 # Edit env with your local values
 ```
 
+   The file must be named `env` (not `.env`): it is declared as an asset in `pubspec.yaml` and loaded with `dotenv.load(fileName: "env")` in `lib/main.dart`.
+
 4. Configure Firebase:
    - Create a Firebase project
-   - Enable Email/Password and Google Sign-In authentication
-   - Add platform-specific configuration files
+   - Enable Email/Password and Google Sign-In authentication, and Firestore
+   - Run `flutterfire configure` to generate `lib/firebase_options.dart`, and add `android/app/google-services.json` for Android
+   - Deploy `firestore.rules` to your project (`firebase deploy --only firestore:rules`)
 
 ## Secrets and Environment Variables
 
@@ -72,8 +74,8 @@ cp env.example env
 ```
 
 Required environment variables:
-- `GOOGLE_WEB_CLIENT_ID`: Your Google OAuth client ID for web authentication.
-- `APP_SHARED_SECRET`: A lightweight secret for communication between the Flutter app and your debate proxy.
+- `APP_SHARED_SECRET`: A lightweight secret for communication between the Flutter app and your debate proxy. Required: `AiService` reads it with `dotenv.env['APP_SHARED_SECRET']!`.
+- `GOOGLE_WEB_CLIENT_ID`: Your Google OAuth client ID for web authentication (optional in the release workflow).
 
 #### Generating a Local App Shared Secret
 For local development, you should generate your own unique `APP_SHARED_SECRET` (e.g. via terminal):
@@ -83,24 +85,26 @@ openssl rand -hex 32
 Save this value in your local `env` file.
 
 #### Setting up a Local Debate Proxy
-Because Groq API calls are routed through a server-side proxy for security and the production proxy is privately-hosted, you will need to host your own proxy for local development.
+Because Groq API calls are routed through a server-side proxy for security, you need a proxy of your own for local development. The Worker's full source is in the `proxy/` folder of this repository (see `proxy/README.md` and `docs/SETUP.md`); the notes below describe the minimum a replacement has to do.
 
 Your local proxy only needs to:
-1. Receive incoming requests containing your custom `APP_SHARED_SECRET` in the `X-App-Secret` header to verify the call.
+1. Receive incoming requests containing your custom `APP_SHARED_SECRET` in the `X-App-Secret` header to verify the call (the client also sends the Firebase ID token as `Authorization: Bearer ...`, which a local proxy may ignore).
 2. Inject your personal `GROQ_API_KEY` into the authorization header.
-3. Forward the request payload to the Groq API completion endpoint and return the response.
+3. Forward the request payload (OpenAI-style chat completion JSON, optionally with `stream: true`) to the Groq API completion endpoint and return the response.
 
-Once deployed or run locally, make sure to update the endpoint URL in your client code if you want to route to your local proxy.
+Once deployed or run locally, update `_apiEndpoint` in `lib/services/ai_service.dart` to route to your proxy. For `flutter run -d chrome` the proxy must also answer CORS preflight requests from your localhost origin.
 
 ### Continuous Integration / Production Secrets
 
-All real secrets must be stored in your CI provider's secret store:
+All real secrets must be stored in your CI provider's secret store. The release workflow (`.github/workflows/release.yml`) reads these repository secrets and fails if `APP_SHARED_SECRET`, `FIREBASE_OPTIONS_B64` or `GOOGLE_SERVICES_B64` is missing:
 
 ```yaml
 # Example GitHub Actions configuration
 env:
   APP_SHARED_SECRET: ${{ secrets.APP_SHARED_SECRET }}
-  GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+  GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}   # optional
+  FB_B64: ${{ secrets.FIREBASE_OPTIONS_B64 }}                 # base64 of lib/firebase_options.dart
+  GS_B64: ${{ secrets.GOOGLE_SERVICES_B64 }}                  # base64 of android/app/google-services.json
 ```
 
 ## Removing Accidental Commits

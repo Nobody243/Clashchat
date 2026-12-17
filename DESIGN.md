@@ -73,7 +73,7 @@ Newcomer stone `#9A9794`, Challenger bronze `#C08552`, Debater silver `#B7BEC7`,
 
 All components live in `lib/ui`. Screens compose them; screens do not invent new button styles.
 
-- **Buttons** (`AppButton`): four variants. *Primary* is the CTA fill (Brass in dark, Ink in light), 52 px tall, radius 14, label 14/600, optional leading Phosphor icon. *Secondary* is Surface with Hairline Strong border. *Ghost* is text only. *Danger* is Terracotta text on Terracotta soft. Press feedback is a 0.98 scale over 90 ms. No gradients, no shimmer, no outer glow. Loading replaces the label with a 16 px progress ring in the label color.
+- **Buttons** (`AppButton`): four variants. *Primary* is the CTA fill (Brass in dark, Ink in light), 52 px tall, radius 14, label 14/600, optional leading Lucide icon. *Secondary* is Surface with Hairline Strong border. *Ghost* is text only. *Danger* is Terracotta text on Terracotta soft. Press feedback is a 0.98 scale over 90 ms. No gradients, no shimmer, no outer glow. Loading replaces the label with a 16 px progress ring in the label color.
 - **Icon buttons** (`AppIconButton`): 44 px hit target, 20 px Lucide icon, circular Surface Raised fill on hover/press only.
 - **Cards** (`AppCard`): Surface fill, 1 px Hairline, radius 20, padding 20. Elevation is expressed by surface step, not shadow. Light mode may add a 8% warm shadow at y 6 / blur 20. Interactive cards use `Pressable` for scale feedback.
 - **Chips / pills** (`AppPill`): 28 px tall, radius pill, 12/600 label, semantic bg/text pairs above. Optional 14 px leading icon.
@@ -126,7 +126,7 @@ The phone is not a narrow desktop. Below 600 px every screen follows these rules
 - **No icon tiles.** Rows lead with a mono number (score, count) or nothing. Icons are reserved for navigation and the few actions that need them.
 - **One action per screen.** Home: pick a side. Setup: start. Chat: send. Results: debate again. Everything else is quiet text.
 - **Type carries hierarchy.** `AppSectionLabel` small caps for sections, `headlineMedium` for the motion, `context.mono` 96 px for the final score, `AppTextTabs` underlined text for mode/filter tabs. No pills in headers.
-- **Home hero = today's motion** (`Motions.forDay()`), with a split For / Against choice that starts the flow in the selected mode; "Or write your own motion" opens the topic screen. A quiet top line holds avatar, rank and today's quota.
+- **Home hero = today's motion** (`Motions.forDay()`) with one "Start today's debate" button that goes to the side choice and then straight into a Medium, 5-minute casual match; four doors beneath it (Casual, Ranked, Learning, Own topic) open the topic screen in that mode. A quiet top line holds avatar, rank and streak or today's quota.
 - **Setup is one screen** after the side is chosen: step bar, mode · stance eyebrow, the motion, opponent rows with radio marks, clock chips, CTA.
 - **Chat**: header is topic · stance over mode · difficulty with the timer arc; AI messages are left-ruled text blocks labelled CLASHBOT, your messages are flame bubbles.
 - **Results**: the score is the design: 96 px mono numeral, band label (`ScoreBand`), one-line verdict, a hairline meta row, feedback as left-ruled paragraphs under small-caps headings.

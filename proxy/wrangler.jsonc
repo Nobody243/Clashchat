@@ -1,0 +1,50 @@
+/**
+ * ClashChat Groq proxy – Wrangler configuration
+ * https://developers.cloudflare.com/workers/wrangler/configuration/
+ *
+ * Secrets (never put these here – use `npx wrangler secret put <NAME>`):
+ *   GROQ_API_KEY
+ *   APP_SHARED_SECRET
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "clashchat-proxy",
+	"main": "src/index.js",
+	"compatibility_date": "2026-07-19",
+	"compatibility_flags": ["nodejs_compat"],
+	"upload_source_maps": true,
+	"observability": {
+		"enabled": true,
+		"logs": {
+			"enabled": true,
+			"head_sampling_rate": 1
+		}
+	},
+
+	// Non-secret configuration.
+	"vars": {
+		// Firebase project whose ID tokens this proxy accepts.
+		"FIREBASE_PROJECT_ID": "clashchat-54dc0",
+		// "false" → a token is verified when present; otherwise the shared secret
+		//           alone is accepted. Keep this while older clients are live.
+		// "true"  → every request must carry a valid Firebase ID token.
+		//           Flip to "true" once all clients send the token (see README).
+		"REQUIRE_FIREBASE_AUTH": "false",
+		// Browser origins allowed to call this Worker. Native apps send no Origin
+		// header and are unaffected. Leave empty ("") to allow any origin.
+		"ALLOWED_ORIGINS": "https://clashchat-54dc0.web.app,https://clashchat-54dc0.firebaseapp.com,http://localhost:5000,http://localhost:8080"
+	},
+
+	// Per-user rate limit: 20 chat completions per minute. Keys are
+	// `uid:<firebaseUid>` (or `ip:<addr>` in optional-auth mode).
+	"ratelimits": [
+		{
+			"name": "RATE_LIMITER",
+			"namespace_id": "1001",
+			"simple": {
+				"limit": 20,
+				"period": 60
+			}
+		}
+	]
+}
